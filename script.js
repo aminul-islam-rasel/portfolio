@@ -422,6 +422,106 @@ function initReveal() {
 
 initReveal();
 
+// ===== ENHANCED MOTION POLISH =====
+(() => {
+  document.body.classList.add('is-ready');
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+  // Add a restrained word reveal to the hero accent.
+  const accentTitle = document.querySelector('.hero-title .gradient-text');
+  if (accentTitle) {
+    const words = accentTitle.textContent.trim().split(/\s+/);
+    accentTitle.replaceChildren(...words.flatMap((word, index) => {
+      const span = document.createElement('span');
+      span.className = 'title-word';
+      span.textContent = word;
+      return index < words.length - 1
+        ? [span, document.createTextNode(' ')]
+        : [span];
+    }));
+  }
+
+  // Count hero metrics once when they enter the viewport.
+  const statNumbers = document.querySelectorAll('.stat-number');
+  if (statNumbers.length && !reduceMotion) {
+    const statObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const element = entry.target;
+        const raw = element.textContent.trim();
+        const match = raw.match(/(\d+)(.*)/);
+        if (!match) {
+          statObserver.unobserve(element);
+          return;
+        }
+        const target = Number(match[1]);
+        const suffix = match[2];
+        const start = performance.now();
+        const duration = 900;
+        const tick = (now) => {
+          const progress = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - progress, 4);
+          element.textContent = `${Math.round(target * eased)}${suffix}`;
+          if (progress < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+        statObserver.unobserve(element);
+      });
+    }, { threshold: 0.8 });
+    statNumbers.forEach((stat) => statObserver.observe(stat));
+  }
+
+  // Keep the spotlight and depth effects in sync with the pointer.
+  if (finePointer) {
+    const glowElements = document.querySelectorAll(
+      '.project-card, .skill-category-card, .service-card, .highlight-card, .edu-card, .contact-card'
+    );
+    glowElements.forEach((element) => {
+      element.addEventListener('mousemove', (event) => {
+        const rect = element.getBoundingClientRect();
+        element.style.setProperty('--mouse-x', `${event.clientX - rect.left}px`);
+        element.style.setProperty('--mouse-y', `${event.clientY - rect.top}px`);
+      }, { passive: true });
+    });
+  }
+
+  // Native-feeling press ripple for existing CTA buttons.
+  document.querySelectorAll('.btn').forEach((button) => {
+    button.addEventListener('pointerdown', (event) => {
+      if (reduceMotion) return;
+      const rect = button.getBoundingClientRect();
+      button.style.setProperty('--ripple-x', `${event.clientX - rect.left}px`);
+      button.style.setProperty('--ripple-y', `${event.clientY - rect.top}px`);
+      button.querySelectorAll('.button-ripple').forEach((ripple) => ripple.remove());
+      const ripple = document.createElement('span');
+      ripple.className = 'button-ripple';
+      button.append(ripple);
+      ripple.addEventListener('animationend', () => ripple.remove(), { once: true });
+    }, { passive: true });
+  });
+
+  // Subtle scroll depth and a disappearing hero scroll cue.
+  const scrollIndicator = document.querySelector('.scroll-indicator');
+  let scrollTicking = false;
+  const updateScrollPolish = () => {
+    const scrollRatio = Math.min(1, window.scrollY / Math.max(1, window.innerHeight));
+    document.body.style.setProperty('--scroll-progress', scrollRatio.toFixed(3));
+    if (scrollIndicator) {
+      scrollIndicator.classList.toggle('is-fading', window.scrollY > 140);
+    }
+    scrollTicking = false;
+  };
+  window.addEventListener('scroll', () => {
+    if (!scrollTicking) {
+      requestAnimationFrame(updateScrollPolish);
+      scrollTicking = true;
+    }
+  }, { passive: true });
+  updateScrollPolish();
+})();
+
 // ===== SKILL BAR ANIMATION =====
 const skillObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
