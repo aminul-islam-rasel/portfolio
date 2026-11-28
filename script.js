@@ -4,10 +4,21 @@
 
 // ===== THREE.JS 3D BACKGROUND =====
 (() => {
+  if (!window.THREE) {
+    document.body?.classList.add('no-webgl');
+    return;
+  }
   const canvas = document.getElementById('bg-canvas');
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  } catch (error) {
+    document.body?.classList.add('no-webgl');
+    canvas?.remove();
+    return;
+  }
 
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, window.innerWidth < 768 ? 1.25 : 1.75));
@@ -336,6 +347,7 @@ hamburger.addEventListener('click', () => {
   const isOpen = navLinks.classList.toggle('open');
   hamburger.classList.toggle('open', isOpen);
   hamburger.setAttribute('aria-expanded', String(isOpen));
+  document.body.classList.toggle('menu-open', isOpen);
 });
 
 navLinks.querySelectorAll('a').forEach(link => {
@@ -343,7 +355,18 @@ navLinks.querySelectorAll('a').forEach(link => {
     navLinks.classList.remove('open');
     hamburger.classList.remove('open');
     hamburger.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('menu-open');
   });
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && navLinks?.classList.contains('open')) {
+    navLinks.classList.remove('open');
+    hamburger.classList.remove('open');
+    hamburger.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('menu-open');
+    hamburger.focus();
+  }
 });
 
 // ===== 3D PHOTO TILT (Hero) =====
@@ -421,6 +444,25 @@ function initReveal() {
 }
 
 initReveal();
+
+// ===== SECTION ENTRANCE RHYTHM =====
+(() => {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.querySelectorAll('.section').forEach((section) => section.classList.add('is-entered'));
+    return;
+  }
+
+  const sections = document.querySelectorAll('.section');
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add('is-entered');
+      sectionObserver.unobserve(entry.target);
+    });
+  }, { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+
+  sections.forEach((section) => sectionObserver.observe(section));
+})();
 
 // ===== ENHANCED MOTION POLISH =====
 (() => {
@@ -737,15 +779,20 @@ function askAI(question) {
   sendAIMessage();
 }
 
+let aiResponsePending = false;
+
 function sendAIMessage() {
   const input = document.getElementById('ai-input');
   const sendBtn = document.getElementById('ai-send-btn');
   const text = input.value.trim();
-  if (!text) return;
+  if (!text || aiResponsePending) return;
 
   addMessage(text, 'user');
   input.value = '';
+  aiResponsePending = true;
   sendBtn.classList.add('loading');
+  sendBtn.disabled = true;
+  input.setAttribute('aria-busy', 'true');
 
   showTyping();
 
@@ -754,12 +801,28 @@ function sendAIMessage() {
     const response = getAIResponse(text);
     addMessage(response, 'bot');
     sendBtn.classList.remove('loading');
+    sendBtn.disabled = false;
+    input.removeAttribute('aria-busy');
+    aiResponsePending = false;
+    input.focus();
   }, 1200 + Math.random() * 800);
 }
 
 document.getElementById('ai-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') sendAIMessage();
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendAIMessage();
+  }
 });
+
+document.querySelectorAll('.ai-suggestion-btn').forEach((button) => {
+  button.addEventListener('click', () => {
+    const question = button.dataset.question;
+    if (question) askAI(question);
+  });
+});
+
+document.getElementById('ai-send-btn')?.addEventListener('click', sendAIMessage);
 
 // ===== SMOOTH SCROLL FOR NAV LINKS =====
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
@@ -774,58 +837,6 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 });
-
-// ===== TYPING EFFECT IN HERO =====
-function startTypingEffect() {
-  const titles = [
-    'Flutter Expert',
-    'Mobile Developer',
-    'Software Engineer',
-    'UI/UX Enthusiast',
-  ];
-  let currentTitle = 0;
-  let currentChar = 0;
-  let isDeleting = false;
-
-  const heroTitle = document.querySelector('.hero-title');
-  const originalHTML = heroTitle.innerHTML;
-
-  // We only optionally add this if desired
-}
-
-// ===== COUNTER ANIMATION =====
-function animateCounters() {
-  const counters = document.querySelectorAll('.stat-number');
-  counters.forEach(counter => {
-    const text = counter.innerText;
-    const num = parseFloat(text);
-    if (isNaN(num)) return;
-    const suffix = text.replace(num.toString(), '');
-    let current = 0;
-    const increment = num / 50;
-    const timer = setInterval(() => {
-      current += increment;
-      if (current >= num) {
-        current = num;
-        clearInterval(timer);
-      }
-      counter.innerText = (Number.isInteger(num) ? Math.floor(current) : current.toFixed(0)) + suffix;
-    }, 40);
-  });
-}
-
-// Trigger counter when hero is visible
-const heroObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      animateCounters();
-      heroObserver.disconnect();
-    }
-  });
-}, { threshold: 0.5 });
-
-const heroSection = document.getElementById('home');
-if (heroSection) heroObserver.observe(heroSection);
 
 // ===== GLITCH EFFECT ON LOGO =====
 const navLogo = document.querySelector('.nav-logo');
@@ -995,6 +1006,10 @@ console.log('%cBuilt with Flutter 💙 and Three.js 3D', 'font-size: 14px; color
 
   function openProjectDetails(card) {
     if (!projectDialog || !dialogTitle || !dialogContent) return;
+    projectDialog.dataset.triggerCard = card.querySelector('.project-title')?.textContent.trim() || '';
+    projectDialog.dataset.triggerSelector = 'details';
+    const trigger = card.querySelector('.project-details-trigger');
+    if (trigger) trigger.setAttribute('aria-haspopup', 'dialog');
     const title = card.querySelector('.project-title')?.textContent.trim() || 'Project';
     dialogTitle.textContent = title;
     dialogContent.replaceChildren();
@@ -1063,6 +1078,12 @@ console.log('%cBuilt with Flutter 💙 and Three.js 3D', 'font-size: 14px; color
   projectDialog?.addEventListener('click', (event) => {
     if (event.target === projectDialog) projectDialog.close();
   });
+  projectDialog?.addEventListener('close', () => {
+    const title = projectDialog.dataset.triggerCard;
+    const card = [...projectGrid.querySelectorAll('.project-card')]
+      .find((item) => item.querySelector('.project-title')?.textContent.trim() === title);
+    card?.querySelector('.project-details-trigger')?.focus();
+  });
 })();
 
 // ===== SAMPLE CASHBACK ESTIMATOR =====
@@ -1093,6 +1114,12 @@ console.log('%cBuilt with Flutter 💙 and Three.js 3D', 'font-size: 14px; color
     const name = form.elements.name.value.trim();
     const email = form.elements.email.value.trim();
     const message = form.elements.message.value.trim();
+    const status = document.getElementById('contact-form-status');
+    if (status) {
+      status.textContent = document.documentElement.lang === 'bn'
+        ? 'আপনার ইমেইল অ্যাপটি খুলছে।'
+        : 'Opening your email app with the prepared message.';
+    }
     const subject = encodeURIComponent(`Portfolio inquiry from ${name}`);
     const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`);
     window.location.href = `mailto:aminul.islam200256@gmail.com?subject=${subject}&body=${body}`;

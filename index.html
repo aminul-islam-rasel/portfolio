@@ -1119,33 +1119,33 @@
             <div class="ai-online-dot"></div>
           </div>
           <div class="ai-header-info">
-            <strong>Rasel AI Assistant</strong>
-            <span>🟢 Always Online</span>
+            <strong>Rasel Portfolio Assistant</strong>
+            <span>🟢 Interactive</span>
           </div>
-          <div class="ai-header-badge">Powered by AI</div>
+          <div class="ai-header-badge">Quick Answers</div>
         </div>
-        <div class="ai-messages" id="ai-messages">
+        <div class="ai-messages" id="ai-messages" role="log" aria-live="polite" aria-label="Portfolio assistant conversation">
           <div class="ai-message bot">
             <div class="ai-message-bubble">
-              👋 <strong>Welcome!</strong> I’m Rasel’s AI assistant. I can share details on his technical skills,
+              👋 <strong>Welcome!</strong> I’m Rasel’s portfolio assistant. I can share details on his technical skills,
               development experience, current role, and portfolio highlights. How can I assist you today?
             </div>
             <div class="ai-suggestions">
-              <button class="ai-suggestion-btn" onclick="askAI('What is Rasel\'s tech stack?')">What is Rasel's tech
+              <button class="ai-suggestion-btn" type="button" data-question="What is Rasel's tech stack?">What is Rasel's tech
                 stack?</button>
-              <button class="ai-suggestion-btn" onclick="askAI('Can you summarize his experience?')">Summarize his
+              <button class="ai-suggestion-btn" type="button" data-question="Can you summarize his experience?">Summarize his
                 experience</button>
-              <button class="ai-suggestion-btn" onclick="askAI('What services does he provide?')">What services does he
+              <button class="ai-suggestion-btn" type="button" data-question="What services does he provide?">What services does he
                 provide?</button>
-              <button class="ai-suggestion-btn" onclick="askAI('Tell me about his current role at Code Studio')">Tell me
+              <button class="ai-suggestion-btn" type="button" data-question="Tell me about his current role at Code Studio">Tell me
                 about his current role</button>
-              <button class="ai-suggestion-btn" onclick="askAI('How can I contact him?')">How can I contact
+              <button class="ai-suggestion-btn" type="button" data-question="How can I contact him?">How can I contact
                 him?</button>
-              <button class="ai-suggestion-btn" onclick="askAI('What are his strongest technologies?')">What are his
+              <button class="ai-suggestion-btn" type="button" data-question="What are his strongest technologies?">What are his
                 strongest technologies?</button>
-              <button class="ai-suggestion-btn" onclick="askAI('What type of apps does he build?')">What type of apps
+              <button class="ai-suggestion-btn" type="button" data-question="What type of apps does he build?">What type of apps
                 does he build?</button>
-              <button class="ai-suggestion-btn" onclick="askAI('Does he work with Firebase?')">Does he work with
+              <button class="ai-suggestion-btn" type="button" data-question="Does he work with Firebase?">Does he work with
                 Firebase?</button>
             </div>
             <div class="ai-qa-grid">
@@ -1169,8 +1169,9 @@
         </div>
         <div class="ai-input-row">
           <input type="text" id="ai-input" class="ai-input"
-            placeholder="Ask me about Rasel's tech stack or his experience at DIU..." />
-          <button class="ai-send-btn" onclick="sendAIMessage()" id="ai-send-btn">
+            placeholder="Ask me about Rasel's tech stack or his experience at DIU..."
+            aria-label="Ask the portfolio assistant" />
+          <button class="ai-send-btn" type="button" id="ai-send-btn" aria-label="Send message">
             <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />
             </svg>
@@ -1289,8 +1290,8 @@
   </div>
 
   <!-- Scripts -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="script.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+  <script src="script.js" defer></script>
 </body>
 
 </html>
